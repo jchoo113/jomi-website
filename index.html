@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>久米创意 | 专属学习规划</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f7;color:#171717;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}main{width:100%;max-width:420px;padding:32px 28px;border:1px solid #dedede;background:#fff;border-radius:16px}header{font-size:13px;letter-spacing:.14em;margin-bottom:28px;color:#737373}h1{margin:0 0 12px;font-size:26px;line-height:1.2;letter-spacing:-.04em}p{font-size:14px;line-height:1.6;color:#666;margin:8px 0 20px}label{font-size:13px;color:#555;display:block;margin-bottom:8px}input{width:100%;font-size:16px;padding:13px 12px;border:1px solid #ccc;border-radius:8px}button{margin-top:12px;width:100%;border:0;border-radius:8px;background:#171717;color:#fff;padding:14px;font-size:15px;font-weight:600}button:disabled{opacity:.5}small{display:block;color:#777;font-size:11px;line-height:1.5;margin-top:22px}#error{color:#b3261e} [hidden]{display:none!important}
+</style></head><body><main>
+<header>JOMI / 久米创意</header><h1>专属学习规划</h1><p id="status" role="status">请使用专属二维码或完整分享链接访问。</p>
+<form id="access" hidden><label for="token">完整分享链接或访问凭证</label><input id="token" name="token" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" required><button id="open" type="submit">打开方案</button><p id="error" role="alert" hidden></p></form><small>专属资料，仅供受邀学员及家长浏览。</small>
+</main>
+<script>
+(()=>{
+ const status=document.getElementById('status'),form=document.getElementById('access'),input=document.getElementById('token'),btn=document.getElementById('open'),error=document.getElementById('error');
+ const storageKey='jomi-plan-key-v1';
+ const readKey=value=>{const s=(value||'').trim();const m=s.match(/(?:^#?k=|[#&]k=)([A-Za-z0-9_-]{43})(?:$|&)/);return m?m[1]:(/^[A-Za-z0-9_-]{43}$/.test(s)?s:'');};
+ const showForm=(message='请使用专属二维码或完整分享链接访问。',failure='')=>{status.textContent=message;form.hidden=false;btn.disabled=false;error.hidden=!failure;error.textContent=failure;};
+ let saved='';try{saved=sessionStorage.getItem(storageKey)||'';}catch(e){}
+ async function open(key){
+  if(!key){showForm();return;}
+  if(!window.crypto||!window.crypto.subtle){showForm('无法在当前浏览器解密，请使用最新版本微信或系统浏览器。');return;}
+  form.hidden=true;btn.disabled=true;status.textContent='正在安全加载专属方案，请稍候…';
+  try{
+   const bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+   const k=await crypto.subtle.importKey('raw',bytes,{name:'AES-GCM'},false,['decrypt']);
+   const response=await fetch('./plan.bin',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!response.ok)throw new Error('fetch');
+   const payload=new Uint8Array(await response.arrayBuffer());
+   const decrypted=await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.slice(0,12)},k,payload.slice(12));
+   const html=new TextDecoder('utf-8',{fatal:true}).decode(decrypted);
+   try{sessionStorage.setItem(storageKey,key);}catch(e){}
+   if(!readKey(location.hash)){history.replaceState(null,'',location.pathname+location.search+'#k='+key);}
+   document.open();document.write(html);document.close();
+  }catch(e){try{sessionStorage.removeItem(storageKey)}catch(_){}showForm('请使用专属二维码或完整分享链接访问。','暂时无法打开。请确认链接完整，或检查网络后重试。');}
+ }
+ form.addEventListener('submit',e=>{e.preventDefault();const key=readKey(input.value);if(!key){showForm('请使用专属二维码或完整分享链接访问。','访问凭证格式不正确。');return;}open(key);});
+ open(readKey(location.hash)||readKey(saved));
+})();
+</script></body></html>
