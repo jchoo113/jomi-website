@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>学习规划 · 久米创意</title>
+<style>body{background:linear-gradient(120deg,#fffdf3,#dcfaf3);margin:0;color:#173f38;display:grid;min-height:100vh;min-height:100svh;place-items:center;font-family:system-ui,sans-serif}main{width:min(76vw,350px)}strong{font-size:24px;letter-spacing:-.04em}p{font-size:15px;line-height:1.8}progress{accent-color:#126859;width:100%;height:6px}button{color:white;background:#126859;padding:10px 18px;border-radius:22px;border:0}</style></head>
+<body><main><strong>JOMI.Lab</strong><p id="status">正在打开学习规划…</p><progress value="0" max="10"></progress><button hidden onclick="location.reload()">重新加载</button></main>
+<script>
+(async()=>{
+ const msg=document.getElementById('status'),bar=document.querySelector('progress');
+ const fail=t=>{msg.textContent=t;bar.hidden=true;document.querySelector('button').hidden=false};
+ const key=location.hash.slice(1);
+ if(!/^[a-zA-Z0-9_-]{43}$/.test(key))return fail('请使用包含 # 后面全部字符的完整链接。');
+ try{
+ const bytes=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+ const secret=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
+ const chunks=await Promise.all(Array.from({length:10},async(_,i)=>{
+ let result;
+ for(let j=0;j<2;j++){
+ try{const response=await fetch('asset-'+i+'.bin',{cache:j?'reload':'default'});if(!response.ok)throw Error();result=await response.arrayBuffer();break}catch(e){if(j)throw e}
+ }
+ bar.value++;return result;
+ }));
+ const enc=await new Blob(chunks).arrayBuffer();
+ const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(enc,0,12)},secret,new Uint8Array(enc,12));
+ const data=new DataView(buf), decoder=new TextDecoder(),html=[];
+ for(let i=0,j=0;i<buf.byteLength;j++){
+ const len=data.getUint32(i);i+=4;const a=new Uint8Array(buf,i,len);i+=len;
+ if(j%2){for(let pos=0;pos<a.length;pos+=24576)html.push(btoa(String.fromCharCode.apply(null,a.subarray(pos,pos+24576))))}
+ else html.push(decoder.decode(a));
+ }
+ document.open();document.write(html.join(''));document.close();
+ }catch(e){fail('加载未完成，请检查网络及完整链接后重试。')}
+})();
+</script></body></html>
