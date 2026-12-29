@@ -13,7 +13,7 @@
  const chunks=await Promise.all(Array.from({length:10},async(_,i)=>{
  let result;
  for(let j=0;j<2;j++){
- try{const response=await fetch('asset-'+i+'.bin',{cache:j?'reload':'default'});if(!response.ok)throw Error();result=await response.arrayBuffer();break}catch(e){if(j)throw e}
+ try{const response=await fetch('asset-'+i+'.bin?v=13',{cache:j?'reload':'default'});if(!response.ok)throw Error();result=await response.arrayBuffer();break}catch(e){if(j)throw e}
  }
  bar.value++;return result;
  }));
